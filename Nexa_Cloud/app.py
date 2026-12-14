@@ -11,6 +11,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 LOGO_PATH = os.path.join(BASE_DIR, "logo.png")
 TRANSPARENT_LOGO = os.path.join(BASE_DIR, "logo_transparent.png")
 
+GEMINI_API_KEY = "AQ.Ab8RN6IQ44G8PHWp06OoA8Zoqj51qAjOzDeoYMWG3PztbQ94Gw"
+
 
 def prepare_logo():
   if not os.path.exists(LOGO_PATH):
@@ -75,7 +77,7 @@ with col3:
 st.caption("Personal AI Assistant")
 
 # 5. Connect to Cloud AI Brain (Automatically handles both AQ. and AIzaSy keys)
-api_key = st.secrets["AQ.Ab8RN6IQ44G8PHWp06OoA8Zoqj51qAjOzDeoYMWG3PztbQ94Gw"].strip()
+api_key = st.secrets["GEMINI_API_KEY"].strip()
 if api_key.startswith("AQ."):
   client = genai.Client(vertexai=True, api_key=api_key)
 else:
