@@ -1,24 +1,10 @@
 import os
-import subprocess
-import sys
 from ddgs import DDGS
-import ollama
+from google import genai
+from google.genai import types
 from PIL import Image
 import streamlit as st
 import streamlit.components.v1 as components
-
-# Automatically launch with `streamlit run` if started with the VS Code Play button
-if "__streamlitmagic__" not in locals():
-  subprocess.run([
-      sys.executable,
-      "-m",
-      "streamlit",
-      "run",
-      __file__,
-      "--server.address",
-      "0.0.0.0",
-  ])
-  sys.exit()
 
 # 1. Locate logo.png and automatically make white background transparent
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -88,17 +74,22 @@ with col3:
 
 st.caption("Personal AI Assistant")
 
-# 5. Initialize Chat History
+# 5. Connect to Cloud AI Brain (Automatically handles both AQ. and AIzaSy keys)
+api_key = st.secrets["GEMINI_API_KEY"].strip()
+if api_key.startswith("AQ."):
+  client = genai.Client(vertexai=True, api_key=api_key)
+else:
+  client = genai.Client(api_key=api_key)
+
 if "messages" not in st.session_state:
   st.session_state.messages = []
 
-# 6. Display Previous Messages
 for msg in st.session_state.messages:
   avatar_icon = APP_ICON if msg["role"] == "assistant" else "🧑"
   with st.chat_message(msg["role"], avatar=avatar_icon):
     st.markdown(msg["content"])
 
-# 7. Chat Input & Live Typing Indicator Logic
+# 6. Chat Input & Live Typing Indicator
 if user_msg := st.chat_input("Ask Nexa anything..."):
   st.session_state.messages.append({"role": "user", "content": user_msg})
   with st.chat_message("user", avatar="🧑"):
@@ -147,36 +138,46 @@ if user_msg := st.chat_input("Ask Nexa anything..."):
     except Exception:
       pass
 
-  system_rule = {
-      "role": "system",
-      "content": (
-          "Your name is Nexa. You are a concise, helpful, and natural AI"
-          " assistant. Keep your replies short, direct, and conversational—do"
-          " not add extra paragraphs or unnecessary commentary. Your creator"
-          " and owner is Shawn, but NEVER mention Shawn unless the user"
-          " specifically asks who created or owns you. Use provided web search"
-          " info only for factual questions."
-      ),
-  }
+  chat_contents = []
+  for m in st.session_state.messages[:-1]:
+    role = "user" if m["role"] == "user" else "model"
+    chat_contents.append(
+        types.Content(role=role, parts=[types.Part.from_text(text=m["content"])])
+    )
+  chat_contents.append(
+      types.Content(role="user", parts=[types.Part.from_text(text=prompt)])
+  )
 
-  api_messages = (
-      [system_rule]
-      + st.session_state.messages[:-1]
-      + [{"role": "user", "content": prompt}]
+  system_instruction = (
+      "Your name is Nexa. You are a concise, helpful, and natural AI"
+      " assistant. Keep your replies short, direct, and conversational—do not"
+      " add extra paragraphs or unnecessary commentary. Your creator and owner"
+      " is Shawn, but NEVER mention Shawn unless the user specifically asks"
+      " who created or owns you. Use provided web search info only for factual"
+      " questions."
   )
 
   with st.chat_message("assistant", avatar=APP_ICON):
     status_box = st.empty()
     message_box = st.empty()
-
+    status_box.markdown("⏳ *Nexa is thinking...*")
 
     full_reply = ""
-    stream = ollama.chat(model="llama3.2", messages=api_messages, stream=True)
+    response = client.models.generate_content_stream(
+        model="gemini-2.5-flash",
+        contents=chat_contents,
+        config=types.GenerateContentConfig(
+            system_instruction=system_instruction
+        ),
+    )
 
-    for chunk in stream:
-      full_reply += chunk["message"]["content"]
-      message_box.markdown(full_reply + " ▌")
+    for chunk in response:
+      if chunk.text:
+        status_box.markdown("✍️ *Nexa is typing...*")
+        full_reply += chunk.text
+        message_box.markdown(full_reply + " ▌")
 
     message_box.markdown(full_reply)
+    status_box.caption("✅ Finished")
 
   st.session_state.messages.append({"role": "assistant", "content": full_reply})
