@@ -75,7 +75,7 @@ with col3:
 st.caption("Personal AI Assistant")
 
 # 5. Connect to Cloud AI Brain (Automatically handles both AQ. and AIzaSy keys)
-api_key = st.secrets["GEMINI_API_KEY"].strip()
+api_key = st.secrets["AQ.Ab8RN6IQ44G8PHWp06OoA8Zoqj51qAjOzDeoYMWG3PztbQ94Gw"].strip()
 if api_key.startswith("AQ."):
   client = genai.Client(vertexai=True, api_key=api_key)
 else:
