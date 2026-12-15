@@ -6,12 +6,9 @@ from PIL import Image
 import streamlit as st
 import streamlit.components.v1 as components
 
-# 1. Locate logo.png and automatically make white background transparent
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 LOGO_PATH = os.path.join(BASE_DIR, "logo.png")
 TRANSPARENT_LOGO = os.path.join(BASE_DIR, "logo_transparent.png")
-
-GEMINI_API_KEY = "AQ.Ab8RN6IQ44G8PHWp06OoA8Zoqj51qAjOzDeoYMWG3PztbQ94Gw"
 
 
 def prepare_logo():
@@ -35,10 +32,8 @@ def prepare_logo():
 
 APP_ICON = prepare_logo()
 
-# 2. Browser Tab Icon & Title
 st.set_page_config(page_title="Nexa", page_icon=APP_ICON, layout="centered")
 
-# 3. Mobile Home Screen Manifest
 components.html(
     """
     <script>
@@ -60,7 +55,6 @@ components.html(
     height=0,
 )
 
-# 4. Header with Custom Logo & Clear Chat Button
 col1, col2, col3 = st.columns([1.2, 6, 2], vertical_alignment="center")
 with col1:
   if APP_ICON != "⚡":
@@ -76,7 +70,6 @@ with col3:
 
 st.caption("Personal AI Assistant")
 
-# 5. Connect to Cloud AI Brain (Automatically handles both AQ. and AIzaSy keys)
 api_key = st.secrets["GEMINI_API_KEY"].strip()
 if api_key.startswith("AQ."):
   client = genai.Client(vertexai=True, api_key=api_key)
@@ -91,7 +84,6 @@ for msg in st.session_state.messages:
   with st.chat_message(msg["role"], avatar=avatar_icon):
     st.markdown(msg["content"])
 
-# 6. Chat Input & Live Typing Indicator
 if user_msg := st.chat_input("Ask Nexa anything..."):
   st.session_state.messages.append({"role": "user", "content": user_msg})
   with st.chat_message("user", avatar="🧑"):
@@ -164,22 +156,27 @@ if user_msg := st.chat_input("Ask Nexa anything..."):
     message_box = st.empty()
     status_box.markdown("⏳ *Nexa is thinking...*")
 
-    full_reply = ""
-    response = client.models.generate_content_stream(
-        model="gemini-2.5-flash",
-        contents=chat_contents,
-        config=types.GenerateContentConfig(
-            system_instruction=system_instruction
-        ),
-    )
+    try:
+      full_reply = ""
+      response = client.models.generate_content_stream(
+          model="gemini-2.5-flash",
+          contents=chat_contents,
+          config=types.GenerateContentConfig(
+              system_instruction=system_instruction
+          ),
+      )
 
-    for chunk in response:
-      if chunk.text:
-        status_box.markdown("✍️ *Nexa is typing...*")
-        full_reply += chunk.text
-        message_box.markdown(full_reply + " ▌")
+      for chunk in response:
+        if chunk.text:
+          status_box.markdown("✍️ *Nexa is typing...*")
+          full_reply += chunk.text
+          message_box.markdown(full_reply + " ▌")
 
-    message_box.markdown(full_reply)
-    status_box.caption("✅ Finished")
-
-  st.session_state.messages.append({"role": "assistant", "content": full_reply})
+      message_box.markdown(full_reply)
+      status_box.caption("✅ Finished")
+      st.session_state.messages.append(
+          {"role": "assistant", "content": full_reply}
+      )
+    except Exception as e:
+      status_box.empty()
+      st.error(f"Exact Error: {e}")
