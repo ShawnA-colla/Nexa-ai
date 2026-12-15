@@ -70,11 +70,8 @@ with col3:
 
 st.caption("Personal AI Assistant")
 
-api_key = st.secrets["GEMINI_API_KEY"].strip()
-if api_key.startswith("AQ."):
-  client = genai.Client(vertexai=True, api_key=api_key)
-else:
-  client = genai.Client(api_key=api_key)
+client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"].strip())
+
 
 if "messages" not in st.session_state:
   st.session_state.messages = []
