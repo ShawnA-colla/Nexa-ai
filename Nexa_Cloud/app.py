@@ -2,21 +2,18 @@ import os
 from ddgs import DDGS
 from google import genai
 from google.genai import types
-from PIL import Image
 import streamlit as st
 import streamlit.components.v1 as components
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# 1. Load your transparent logo directly
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TRANSPARENT_LOGO = os.path.join(BASE_DIR, "logo_transparent.png")
 APP_ICON = TRANSPARENT_LOGO if os.path.exists(TRANSPARENT_LOGO) else "⚡"
 
-
-
-APP_ICON = prepare_logo()
-
+# 2. Browser Tab Icon & Title
 st.set_page_config(page_title="Nexa", page_icon=APP_ICON, layout="centered")
 
+# 3. Mobile Home Screen Manifest
 components.html(
     """
     <script>
@@ -25,8 +22,8 @@ components.html(
         "short_name": "Nexa",
         "start_url": window.parent.location.href,
         "display": "standalone",
-        "background_color": "#0e1117",
-        "theme_color": "#0e1117"
+        "background_color": "#090d16",
+        "theme_color": "#090d16"
       };
       const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
       const link = document.createElement('link');
@@ -38,6 +35,7 @@ components.html(
     height=0,
 )
 
+# 4. Header with Custom Logo & Clear Chat Button
 col1, col2, col3 = st.columns([1.2, 6, 2], vertical_alignment="center")
 with col1:
   if APP_ICON != "⚡":
@@ -53,8 +51,15 @@ with col3:
 
 st.caption("Personal AI Assistant")
 
-client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"].strip())
+# 5. Connect to Google AI Studio
+if "GEMINI_API_KEY" not in st.secrets:
+  st.error(
+      "⚠️ Missing GEMINI_API_KEY in Streamlit Secrets! Add it in Manage app >"
+      " Settings > Secrets."
+  )
+  st.stop()
 
+client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"].strip())
 
 if "messages" not in st.session_state:
   st.session_state.messages = []
@@ -64,6 +69,7 @@ for msg in st.session_state.messages:
   with st.chat_message(msg["role"], avatar=avatar_icon):
     st.markdown(msg["content"])
 
+# 6. Chat Input & Live Typing Indicator
 if user_msg := st.chat_input("Ask Nexa anything..."):
   st.session_state.messages.append({"role": "user", "content": user_msg})
   with st.chat_message("user", avatar="🧑"):
