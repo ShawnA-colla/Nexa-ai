@@ -7,27 +7,10 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-LOGO_PATH = os.path.join(BASE_DIR, "logo.png")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TRANSPARENT_LOGO = os.path.join(BASE_DIR, "logo_transparent.png")
+APP_ICON = TRANSPARENT_LOGO if os.path.exists(TRANSPARENT_LOGO) else "⚡"
 
-
-def prepare_logo():
-  if not os.path.exists(LOGO_PATH):
-    return "⚡"
-  if not os.path.exists(TRANSPARENT_LOGO):
-    img = Image.open(LOGO_PATH).convert("RGBA")
-    pixels = img.load()
-    for y in range(img.height):
-      for x in range(img.width):
-        r, g, b, a = pixels[x, y]
-        whiteness = min(r, g, b)
-        if whiteness > 240:
-          pixels[x, y] = (255, 255, 255, 0)
-        elif whiteness > 200:
-          alpha = int(((240 - whiteness) / 40) * 255)
-          pixels[x, y] = (r, g, b, alpha)
-    img.save(TRANSPARENT_LOGO)
-  return TRANSPARENT_LOGO
 
 
 APP_ICON = prepare_logo()
